@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { SkeletonCard, EmptyState } from '../../components/ui'
 import ReportFilters, { doCSVExport, doPrint } from './ReportFilters'
 import ReportPrintHeader from './ReportPrintHeader'
+import LedgerExpenses from './LedgerExpenses'
 import { fetchReport, presetRange, fmtMoney } from './common'
 
 export default function PartsProfit() {
@@ -98,6 +99,7 @@ export default function PartsProfit() {
           </div>
         </>
       )}
+      <LedgerExpenses filters={filters} report="sales/parts-profit" />
     </div>
   )
 }

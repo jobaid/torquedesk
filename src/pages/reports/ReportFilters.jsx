@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Calendar, Download, Printer } from 'lucide-react'
 import { presetRange, toDateStr, downloadCSV, printReport, logExport } from './common'
+import { useApp } from '../../store/useApp'
 
 const PRESETS = [
   ['today', 'Today'], ['yesterday', 'Yesterday'],
@@ -13,6 +14,7 @@ const PRESETS = [
 
 export default function ReportFilters({ filters, onChange, onExport, exports = [] }) {
   const [preset, setPreset] = useState('thisMonth')
+  const canLedger = useApp((s) => s.can('ledger.view') && (!s.features || s.features.account_ledger !== false))
   const apply = (p) => {
     setPreset(p)
     if (p === 'custom') return
@@ -40,6 +42,12 @@ export default function ReportFilters({ filters, onChange, onExport, exports = [
         <label className="label" style={{ fontSize: 12, color: 'var(--text-muted)' }}>To</label>
         <input type="date" className="input" value={filters.to ? toDateStr(filters.to) : ''} onChange={(e) => setDate('to', e.target.value)} />
       </div>
+      {canLedger && (
+        <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 13, height: 40, cursor: 'pointer' }}>
+          <input type="checkbox" className="checkbox" checked={!!filters.includeExpenses} onChange={(e) => onChange({ ...filters, includeExpenses: e.target.checked })} />
+          Include Account Ledger Expenses
+        </label>
+      )}
       <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
         {exports.map((ex) => (
           <button key={ex.label} className="btn" onClick={() => { ex.run(); onExport?.(ex.format) }}>

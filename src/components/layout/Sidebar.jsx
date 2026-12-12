@@ -13,6 +13,7 @@ export default function Sidebar() {
   const openOrders = useShop((s) => s.documents.filter((d) => d.type !== 'invoice').length)
   const features = useApp((s) => s.features)
   const canFeature = (k) => !features || !(k in features) || !!features[k]
+  const can = useApp((s) => s.can)
   const setDrawer = useUI((s) => s.setDrawer)
   const navigate = useNavigate()
   const counts = { favorites, openOrders }
@@ -45,7 +46,7 @@ export default function Sidebar() {
       </div>
       <nav className="sidebar-scroll">
         {NAV.map((group) => {
-          const items = group.items.filter((i) => !i.feature || canFeature(i.feature))
+          const items = group.items.filter((i) => (!i.feature || canFeature(i.feature)) && (!i.perm || can(i.perm)))
           if (items.length === 0) return null
           return (
             <div key={group.label} role="group" aria-label={group.label}>

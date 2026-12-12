@@ -257,8 +257,47 @@
 
 .print-only { display: none; }
 .report-print-header { display: none; }
-.report-print-header .rph-top { display: flex; justify-content: space-between; align-items: baseline; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 10px; }
-.report-print-header .rph-shop { font-size: 18pt; font-weight: 700; letter-spacing: -0.01em; }
-.report-print-header .rph-contact { font-size: 10pt; color: #444; text-align: right; }
-.report-print-header .rph-title { font-size: 20pt; font-weight: 700; margin: 6px 0 2px; }
-.report-print-header .rph-meta { font-size: 10pt; color: #333; margin-bottom: 10px; }
+
+/* ---------- Premium report print (reports + Account Ledger only) ---------- */
+.report-print-header { --rp-accent: #0c7d78; --rp-ink: #0f172a; --rp-muted: #64748b; color: var(--rp-ink); margin-bottom: 14px; }
+.report-print-header .rph-band { height: 6px; border-radius: 3px; background: linear-gradient(90deg, #0c7d78 0%, #14b8a6 55%, #0f172a 100%); margin-bottom: 14px; }
+.report-print-header .rph-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+.report-print-header .rph-brand { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.report-print-header .rph-logo { max-height: 56px; max-width: 160px; object-fit: contain; }
+.report-print-header .rph-shop { font-size: 17pt; font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+.report-print-header .rph-contact { font-size: 8.5pt; color: var(--rp-muted); margin-top: 2px; }
+.report-print-header .rph-titleblock { text-align: right; flex-shrink: 0; }
+.report-print-header .rph-kicker { font-size: 7.5pt; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--rp-accent); }
+.report-print-header .rph-title { font-size: 20pt; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; margin-top: 2px; }
+.report-print-header .rph-meta { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; border: 1px solid #e2e8f0; border-radius: 8px; background: #f8fafc; }
+.report-print-header .rph-meta > div { padding: 8px 12px; display: flex; flex-direction: column; gap: 2px; }
+.report-print-header .rph-meta > div + div { border-left: 1px solid #e2e8f0; }
+.report-print-header .rph-meta span { font-size: 7pt; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--rp-muted); }
+.report-print-header .rph-meta strong { font-size: 10pt; font-weight: 600; }
+.report-print-header .rph-extra { margin-top: 8px; font-size: 9pt; color: var(--rp-muted); }
+
+@media print {
+  /* Named page: running footer + page numbers only on reports, not invoices. */
+  @page report {
+    margin: 14mm 12mm 16mm;
+    @bottom-left { content: "Confidential · For internal use only"; font-family: "Inter Variable", Inter, system-ui, sans-serif; font-size: 7.5pt; color: #64748b; }
+    @bottom-right { content: "Page " counter(page) " of " counter(pages); font-family: "Inter Variable", Inter, system-ui, sans-serif; font-size: 7.5pt; color: #64748b; }
+  }
+  :is(.reports-page, .print-report) { page: report; font-size: 10pt; color: #0f172a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  :is(.reports-page, .print-report) h2, :is(.reports-page, .print-report) h3, :is(.reports-page, .print-report) h4 { color: #0f172a; break-after: avoid; }
+  :is(.reports-page, .print-report) h3 { font-size: 12pt !important; padding-left: 8px; border-left: 3px solid #0c7d78; }
+  :is(.reports-page, .print-report) .card { border: 1px solid #e2e8f0 !important; border-radius: 10px !important; background: #fff !important; }
+  :is(.reports-page, .print-report) .table-wrap { border: 1px solid #e2e8f0; border-radius: 8px; overflow: hidden; }
+  :is(.reports-page, .print-report) table { font-size: 9pt; font-variant-numeric: tabular-nums; }
+  :is(.reports-page, .print-report) thead th {
+    background: #0f172a !important; color: #fff !important; font-size: 7.5pt; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; border-bottom: 0; padding: 7px 8px;
+  }
+  :is(.reports-page, .print-report) thead th button { color: #fff !important; }
+  :is(.reports-page, .print-report) tbody tr:nth-child(even) td { background: #f8fafc; }
+  :is(.reports-page, .print-report) tbody td { border-bottom: 1px solid #eef2f6; padding: 6px 8px; }
+  :is(.reports-page, .print-report) tbody tr:last-child td { border-bottom: 0; }
+  :is(.reports-page, .print-report) .rp-total td { background: #ecfdf5 !important; font-weight: 800; border-top: 2px solid #0c7d78; }
+  :is(.reports-page, .print-report) .kpi-card { border-left: 4px solid #0c7d78 !important; }
+  .print-report .print-kpis { display: grid !important; grid-template-columns: repeat(4, 1fr) !important; gap: 8px !important; }
+}

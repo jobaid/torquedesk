@@ -3,6 +3,7 @@ import { ResponsiveContainer, LineChart, Line, PieChart, Pie, Cell, XAxis, YAxis
 import { SkeletonCard, EmptyState } from '../../components/ui'
 import ReportFilters, { doCSVExport, doPrint } from './ReportFilters'
 import ReportPrintHeader from './ReportPrintHeader'
+import LedgerExpenses from './LedgerExpenses'
 import { fetchReport, presetRange, fmtMoney, fmtCompact, COLORS } from './common'
 
 export default function Tax() {
@@ -141,6 +142,7 @@ export default function Tax() {
           </div>
         </>
       )}
+      <LedgerExpenses filters={filters} report="tax" />
     </div>
   )
 }

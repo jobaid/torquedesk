@@ -7,6 +7,7 @@ import { TrendingUp, TrendingDown, DollarSign, Users, Calendar, Receipt, Minus }
 import { SkeletonCard, EmptyState } from '../../components/ui'
 import ReportFilters, { doCSVExport, doPrint } from './ReportFilters'
 import ReportPrintHeader from './ReportPrintHeader'
+import LedgerExpenses from './LedgerExpenses'
 import { fetchReport, presetRange, fmtMoney, fmtCompact, pct, COLORS } from './common'
 
 function KpiCard({ title, value, sub, delta, deltaLabel, icon: Icon }) {
@@ -271,6 +272,7 @@ export default function SalesDashboard() {
           </div>
         )}
       </div>
+      <LedgerExpenses filters={filters} report="sales/dashboard" revenue={data?.kpis?.periodSales} revenueLabel="Total Revenue (Period Sales)" />
     </div>
   )
 }

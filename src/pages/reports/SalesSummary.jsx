@@ -4,6 +4,7 @@ import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, CartesianGrid, Toolti
 import { SkeletonCard, EmptyState } from '../../components/ui'
 import ReportFilters, { doCSVExport, doPrint } from './ReportFilters'
 import ReportPrintHeader from './ReportPrintHeader'
+import LedgerExpenses from './LedgerExpenses'
 import { fetchReport, presetRange, fmtMoney, fmtCompact, COLORS } from './common'
 
 function Metric({ label, value, strong }) {
@@ -198,6 +199,7 @@ export default function SalesSummary() {
           </Section>
         </>
       )}
+      <LedgerExpenses filters={filters} report="sales/summary" revenue={data?.totals?.totalSales} revenueLabel="Total Revenue (Sales)" />
     </div>
   )
 }

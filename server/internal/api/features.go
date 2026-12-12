@@ -52,6 +52,7 @@ var FeatureCatalog = []map[string]any{
 	{"key": "vehicle_history", "label": "Vehicle history (CARFAX)", "group": "Add-ons", "defaultOn": false},
 	{"key": "parts_pricing", "label": "Parts pricing & merchant comparison", "group": "Add-ons", "defaultOn": false},
 	{"key": "customer_broadcast", "label": "Customer broadcast email", "group": "Add-ons", "defaultOn": false},
+	{"key": "account_ledger", "label": "Account Ledger (expense tracking)", "group": "Add-ons", "defaultOn": true},
 
 	// Reporting
 	{"key": "reports", "label": "Reports", "group": "Reporting", "defaultOn": true},

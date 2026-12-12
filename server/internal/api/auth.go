@@ -37,6 +37,7 @@ var rolePerms = map[string][]string{
 		"documents.edit", "documents.delete", "customers.edit", "print", "wiring.print",
 		"reports.view", "sales_reports.view", "sales_reports.export",
 		"financial_reports.view", "financial_reports.export",
+		"ledger.view", "ledger.edit",
 	},
 }
 
@@ -44,6 +45,7 @@ var allPerms = []string{
 	"settings.view", "settings.edit", "shop.edit", "financial_settings.edit", "document_settings.edit", "staff_settings.edit",
 	"documents.edit", "documents.delete", "customers.edit", "print", "wiring.print",
 	"reports.view", "sales_reports.view", "sales_reports.export", "financial_reports.view", "financial_reports.export",
+	"ledger.view", "ledger.edit",
 }
 
 type User struct {

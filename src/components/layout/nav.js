@@ -1,10 +1,11 @@
 import {
   LayoutDashboard, Car, Search, Wrench, Stethoscope, ScanLine, Zap, CalendarCheck, ClipboardList,
-  Megaphone, Cpu, Star, History, FileText, Users, Settings, UserRound, BarChart3, ClipboardCheck, Package, LifeBuoy,
+  Megaphone, Cpu, Star, History, FileText, Users, Settings, UserRound, BarChart3, ClipboardCheck, Package, LifeBuoy, BookOpen,
 } from 'lucide-react'
 
 // `feature` is the key the SaaS owner can toggle in Owner Portal → Company →
-// Feature access. Missing feature = always shown.
+// Feature access. Missing feature = always shown. `perm` hides the item from
+// roles without that permission (the API enforces it too).
 export const NAV = [
   {
     label: 'Workspace',
@@ -35,6 +36,7 @@ export const NAV = [
       { to: '/customer-broadcast', label: 'Broadcast Email', icon: Megaphone, feature: 'customer_broadcast' },
       { to: '/inspections', label: 'Inspections', icon: ClipboardCheck, feature: 'inspections' },
       { to: '/reports', label: 'Reports', icon: BarChart3, feature: 'reports' },
+      { to: '/account-ledger', label: 'Account Ledger', icon: BookOpen, feature: 'account_ledger', perm: 'ledger.view' },
       { to: '/support', label: 'Technical Support', icon: LifeBuoy },
     ],
   },
@@ -72,6 +74,7 @@ export const PAGE_META = {
   favorites: { title: 'Favorites', crumb: 'Library' },
   history: { title: 'Search History', crumb: 'Library' },
   reports: { title: 'Reports', crumb: 'Shop' },
+  'account-ledger': { title: 'Account Ledger', crumb: 'Shop' },
   support: { title: 'Technical Support', crumb: 'Shop' },
   settings: { title: 'Settings' },
   profile: { title: 'Profile' },

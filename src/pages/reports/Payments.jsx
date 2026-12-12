@@ -3,6 +3,7 @@ import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip, Legend } from 'recha
 import { SkeletonCard, EmptyState } from '../../components/ui'
 import ReportFilters, { doCSVExport, doPrint } from './ReportFilters'
 import ReportPrintHeader from './ReportPrintHeader'
+import LedgerExpenses from './LedgerExpenses'
 import { fetchReport, presetRange, fmtMoney, COLORS } from './common'
 
 export default function Payments() {
@@ -131,6 +132,7 @@ export default function Payments() {
           </div>
         </>
       )}
+      <LedgerExpenses filters={filters} report="payments" revenue={data?.totals?.netPayments} revenueLabel="Total Revenue (Payments Received)" />
     </div>
   )
 }

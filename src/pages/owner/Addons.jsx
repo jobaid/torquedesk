@@ -11,7 +11,7 @@ const KNOWN_KEYS = [
   'inspections', 'technician_submit', 'share_link', 'chat', 'authorization',
   'online_payments', 'payment_receipts', 'email_templates', 'integrations_hub',
   'advanced_reports', 'backup', 'notifications', 'audit_log', 'mfa',
-  'void_documents', 'deposit_payments',
+  'void_documents', 'deposit_payments', 'account_ledger',
 ]
 
 export default function Addons() {

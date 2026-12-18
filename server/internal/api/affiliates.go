@@ -74,10 +74,10 @@ func siteURL() string {
 }
 
 func (s *Server) affiliateRoutes(mux *http.ServeMux) {
-	mux.HandleFunc("POST /api/public/affiliates/apply", contactLimit(s.affiliateApply))
+	mux.HandleFunc("POST /api/public/affiliates/apply", affLimit(affApplyLim, time.Hour, 5, "Too many applications from your network. Please try again in an hour.", s.affiliateApply))
 	mux.HandleFunc("GET /api/public/r/{trackingID}", s.affiliateRedirect)
 	mux.HandleFunc("GET /r/{trackingID}", s.affiliateRedirect)
-	mux.HandleFunc("POST /api/public/affiliates/login", contactLimit(s.affiliateLogin))
+	mux.HandleFunc("POST /api/public/affiliates/login", affLimit(affLoginLim, 15*time.Minute, 5, "Too many sign-in requests. Please wait 15 minutes and try again.", s.affiliateLogin))
 	mux.HandleFunc("POST /api/public/affiliates/session", s.affiliateSession) // 256-bit one-time token: nothing to brute-force
 	mux.HandleFunc("GET /api/public/affiliates/me", s.affiliateMe)
 	mux.HandleFunc("POST /api/public/affiliates/logout", s.affiliateLogout)
@@ -89,6 +89,47 @@ func (s *Server) affiliateRoutes(mux *http.ServeMux) {
 }
 
 // ------------------------------------------------------------------ helpers
+
+// Per-IP limits, separate from the contact form's so one can't block the other.
+var (
+	affApplyLim = &ipLimiter{m: map[string]*loginBucket{}} // 5 applications / hour
+	affLoginLim = &ipLimiter{m: map[string]*loginBucket{}} // 5 sign-in emails / 15 min
+	affClickLim = &ipLimiter{m: map[string]*loginBucket{}} // 30 tracked clicks / minute
+)
+
+// hit counts one request from ip and reports whether it is within max per window.
+func (l *ipLimiter) hit(ip string, window time.Duration, max int) bool {
+	if ip == "" {
+		return true
+	}
+	now := time.Now()
+	l.Lock()
+	defer l.Unlock()
+	if len(l.m) > 50000 { // drop expired buckets so the map can't grow without bound
+		for k, b := range l.m {
+			if now.After(b.resetAt) {
+				delete(l.m, k)
+			}
+		}
+	}
+	b, ok := l.m[ip]
+	if !ok || now.After(b.resetAt) {
+		b = &loginBucket{resetAt: now.Add(window)}
+		l.m[ip] = b
+	}
+	b.count++
+	return b.count <= max
+}
+
+func affLimit(l *ipLimiter, window time.Duration, max int, msg string, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !l.hit(clientIPForLimit(r), window, max) {
+			writeErr(w, 429, msg)
+			return
+		}
+		h(w, r)
+	}
+}
 
 func newTrackingID() (string, error) {
 	b := make([]byte, 5)
@@ -354,8 +395,10 @@ func (s *Server) affiliateRedirect(w http.ResponseWriter, r *http.Request) {
 		target = signupLinkURL()
 	}
 
+	// Click-flooding: past 30 clicks a minute from one IP the visitor is still
+	// redirected, but nothing is looked up, logged, or credited.
 	var active bool
-	if len(tid) <= 40 {
+	if len(tid) <= 40 && affClickLim.hit(clientIPForLimit(r), time.Minute, 30) {
 		_ = s.db.QueryRow(r.Context(), `SELECT status = 'active' FROM affiliates WHERE tracking_id = $1`, tid).Scan(&active)
 	}
 	if active {

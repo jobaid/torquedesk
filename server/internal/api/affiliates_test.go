@@ -4,6 +4,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestAffiliateHelpers(t *testing.T) {
@@ -62,6 +63,16 @@ func TestAffiliateHelpers(t *testing.T) {
 		if _, got := affDest(in); got != want {
 			t.Errorf("affDest(%q) = %q, want %q", in, got, want)
 		}
+	}
+
+	l := &ipLimiter{m: map[string]*loginBucket{}}
+	for i := 1; i <= 6; i++ {
+		if ok := l.hit("1.2.3.4", time.Hour, 5); ok != (i <= 5) {
+			t.Errorf("limiter hit %d = %v", i, ok)
+		}
+	}
+	if !l.hit("5.6.7.8", time.Hour, 5) {
+		t.Error("limiter shared across IPs")
 	}
 
 	if centsToDollars(10000) != "100.00" || centsToDollars(5) != "0.05" {

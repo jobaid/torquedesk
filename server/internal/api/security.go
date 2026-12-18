@@ -119,9 +119,19 @@ func startLoginLimiterGC() {
 	}()
 }
 
+// clientIPForLimit returns the visitor's IP for rate limits and security logs.
+// nginx (proxy_params) overwrites X-Real-IP with the real peer address and
+// appends that same address as the LAST X-Forwarded-For entry. Earlier
+// entries come from the client and can be forged, so the first entry must
+// never be trusted: doing so let anyone skip the login limit by sending a
+// fresh fake X-Forwarded-For on every request.
 func clientIPForLimit(r *http.Request) string {
+	if x := strings.TrimSpace(r.Header.Get("X-Real-IP")); x != "" {
+		return x
+	}
 	if x := r.Header.Get("X-Forwarded-For"); x != "" {
-		return strings.TrimSpace(strings.Split(x, ",")[0])
+		parts := strings.Split(x, ",")
+		return strings.TrimSpace(parts[len(parts)-1])
 	}
 	host, _, err := net.SplitHostPort(r.RemoteAddr)
 	if err != nil {

@@ -1370,10 +1370,7 @@ func (s *Server) recordSaasAuditTx(ctx context.Context, tx pgx.Tx, adminID *stri
 // ---------------------------------------------------------------- helpers
 
 func clientIP(r *http.Request) string {
-	if x := r.Header.Get("X-Forwarded-For"); x != "" {
-		return strings.TrimSpace(strings.Split(x, ",")[0])
-	}
-	return r.RemoteAddr
+	return clientIPForLimit(r)
 }
 
 func parseOptDate(s string) (*time.Time, error) {

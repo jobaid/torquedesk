@@ -47,8 +47,8 @@ const (
 	affHoldDays      = 30
 )
 
-// Destinations an affiliate link may send people to. Anything else goes to
-// the homepage, so /r/ can never be used as an open redirect.
+// Short names for common destinations. Any other ?dest= must be a plain path
+// on the marketing site (see affDest), so /r/ can never be an open redirect.
 var affDestinations = map[string]string{
 	"/":         "/",
 	"/pricing":  "/pricing",
@@ -348,11 +348,7 @@ func (s *Server) notifyAffiliateApplication(ctx context.Context, id int64, in af
 
 func (s *Server) affiliateRedirect(w http.ResponseWriter, r *http.Request) {
 	tid := r.PathValue("trackingID")
-	destKey := r.URL.Query().Get("dest")
-	dest, ok := affDestinations[destKey]
-	if !ok {
-		destKey, dest = "/", "/"
-	}
+	destKey, dest := affDest(r.URL.Query().Get("dest"))
 	target := siteURL() + dest
 	if destKey == "/signup" {
 		target = signupLinkURL()
@@ -393,6 +389,38 @@ func (s *Server) affiliateRedirect(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	http.Redirect(w, r, target, http.StatusFound)
+}
+
+// affDest turns ?dest= into a path on the marketing site. Accepts the short
+// names above or any same-site path ("/blog/x", or a full www.fixoraerp.com
+// URL pasted by a partner). Anything else, including other hosts, goes home.
+func affDest(raw string) (key, path string) {
+	if p, ok := affDestinations[raw]; ok {
+		return raw, p
+	}
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || len(raw) > 500 {
+		return "/", "/"
+	}
+	if u.Host != "" {
+		h := strings.ToLower(u.Hostname())
+		if h != "fixoraerp.com" && h != "www.fixoraerp.com" {
+			return "/", "/"
+		}
+	} else if u.Scheme != "" || u.Opaque != "" {
+		return "/", "/"
+	}
+	if !strings.HasPrefix(u.Path, "/") || strings.HasPrefix(u.Path, "//") || strings.ContainsAny(u.Path, "\\\r\n") {
+		return "/", "/"
+	}
+	if p, ok := affDestinations[u.Path]; ok && u.RawQuery == "" {
+		return u.Path, p
+	}
+	path = u.EscapedPath()
+	if u.RawQuery != "" {
+		path += "?" + u.RawQuery
+	}
+	return u.Path, path
 }
 
 func truncate(s string, n int) string {

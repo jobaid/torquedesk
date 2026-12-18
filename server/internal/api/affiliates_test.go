@@ -43,10 +43,24 @@ func TestAffiliateHelpers(t *testing.T) {
 		t.Errorf("lookalike domain got cookie domain %q", d)
 	}
 
-	// Open-redirect guard: only allowlisted destinations.
-	for _, bad := range []string{"https://evil.com", "//evil.com", "/admin", ""} {
-		if _, ok := affDestinations[bad]; ok {
-			t.Errorf("dest %q should not be allowed", bad)
+	// Destinations: short names, same-site paths, pasted site URLs. Never another host.
+	dests := map[string]string{
+		"":                                    "/",
+		"/demo":                               "/contact?topic=demo",
+		"/pricing":                            "/pricing",
+		"/blog/x-y?ref=1":                     "/blog/x-y?ref=1",
+		"https://www.fixoraerp.com/features":  "/features",
+		"https://fixoraerp.com/blog/a":        "/blog/a",
+		"https://evil.com/x":                  "/",
+		"//evil.com":                          "/",
+		"/\\evil.com":                         "/",
+		"evil.com":                            "/",
+		"javascript:alert(1)":                 "/",
+		"https://www.fixoraerp.com.evil.com/": "/",
+	}
+	for in, want := range dests {
+		if _, got := affDest(in); got != want {
+			t.Errorf("affDest(%q) = %q, want %q", in, got, want)
 		}
 	}
 

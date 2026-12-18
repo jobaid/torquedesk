@@ -150,7 +150,7 @@ func demoEmailShell(title, body string) string {
 	return `<!doctype html><html><body style="margin:0;background:#f6f7fb;font-family:-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#0f172a">
 <div style="max-width:620px;margin:24px auto;background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e2e8f0">
   <div style="padding:20px 28px;background:linear-gradient(90deg,#f97316,#ea580c);color:#fff">
-    <div style="font-weight:700;font-size:16px">Fixora ERP</div>
+    <div style="font-weight:700;font-size:16px">Fixora</div>
     <div style="opacity:.9;font-size:12px;margin-top:2px">` + html.EscapeString(title) + `</div>
   </div>
   <div style="padding:24px 28px;line-height:1.55;font-size:14px">` + body + `</div>
@@ -260,7 +260,7 @@ func (s *Server) ownerSendSignupLink(w http.ResponseWriter, r *http.Request) {
 		Scope:       "platform",
 		To:          email,
 		Subject:     subject,
-		HTML:        demoEmailShell("Get started with Fixora ERP", body),
+		HTML:        demoEmailShell("Get started with Fixora", body),
 		Text:        text,
 		Kind:        "demo_signup_link",
 		RelatedType: "demo_request",

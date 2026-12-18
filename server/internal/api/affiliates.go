@@ -245,6 +245,28 @@ func isSelfReferral(affEmail string, emails ...string) bool {
 	return false
 }
 
+// platformSender is the address Fixora's platform emails come from, so we can
+// tell people exactly which sender to allow. Falls back to the contact address.
+func (s *Server) platformSender(ctx context.Context) string {
+	var from string
+	_ = s.db.QueryRow(ctx, `SELECT from_email FROM platform_mail_settings WHERE singleton = true`).Scan(&from)
+	if from = strings.TrimSpace(from); from == "" {
+		from = contactNotifyEmail()
+	}
+	return from
+}
+
+func safeSenderHTML(sender string) string {
+	return `<div style="margin-top:18px;padding:12px 14px;background:#fff7ed;border:1px solid #fed7aa;border-radius:8px;font-size:13px;color:#7c2d12">
+<b>Make sure our emails reach your inbox.</b> Add <b>` + html.EscapeString(sender) + `</b> to your contacts or safe senders list.
+If this email landed in spam or junk, mark it &ldquo;Not spam&rdquo;. Your approval email and dashboard sign-in links come from this address.</div>`
+}
+
+func safeSenderText(sender string) string {
+	return "Make sure our emails reach your inbox: add " + sender + " to your contacts or safe senders list. " +
+		"If this email landed in spam or junk, mark it \"Not spam\". Your approval email and dashboard sign-in links come from this address."
+}
+
 // ------------------------------------------------------------------ public
 
 type affiliateApplyIn struct {
@@ -340,14 +362,16 @@ func (s *Server) affiliateApply(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	go s.notifyAffiliateApplication(context.Background(), id, in)
+	sender := s.platformSender(r.Context())
+	go s.notifyAffiliateApplication(context.Background(), id, in, sender)
 	writeJSON(w, 200, map[string]any{
 		"ok":      true,
-		"message": "Thanks for applying! We review every application and will email you within two business days.",
+		"message": "Thanks for applying! We sent a confirmation to " + in.Email + ". We review every application and will email you within two business days.",
+		"sender":  sender,
 	})
 }
 
-func (s *Server) notifyAffiliateApplication(ctx context.Context, id int64, in affiliateApplyIn) {
+func (s *Server) notifyAffiliateApplication(ctx context.Context, id int64, in affiliateApplyIn, sender string) {
 	row := func(k, v string) string {
 		if v == "" {
 			v = "—"
@@ -378,8 +402,8 @@ func (s *Server) notifyAffiliateApplication(ctx context.Context, id int64, in af
 		Subject: "We received your Fixora affiliate application",
 		HTML: demoEmailShell("Affiliate application received", `<p>Hi `+html.EscapeString(in.Name)+`,</p>
 <p>Thanks for applying to the Fixora affiliate program. We review every application and will email you within two business days.</p>
-<p>Once you're approved you'll get your personal referral links and access to your affiliate dashboard.</p>`),
-		Text: "Thanks for applying to the Fixora affiliate program. We'll email you within two business days.",
+<p>Once you're approved you'll get your personal referral links and access to your affiliate dashboard.</p>`+safeSenderHTML(sender)),
+		Text: "Thanks for applying to the Fixora affiliate program. We'll email you within two business days.\n\n" + safeSenderText(sender),
 		Kind: "affiliate_application_received", RelatedType: "affiliate", RelatedID: idStr,
 		DedupeKey: "affiliate_application_received:" + idStr,
 	}); err != nil {
@@ -486,7 +510,8 @@ func (s *Server) affiliateLogin(w http.ResponseWriter, r *http.Request) {
 	email := strings.ToLower(strings.TrimSpace(in.Email))
 	// Same answer whether or not the email is an affiliate, so the form can't
 	// be used to find out who is one.
-	msg := "If that email belongs to an approved affiliate, a sign-in link is on its way. It works for 30 minutes."
+	msg := "If that email belongs to an approved affiliate, a sign-in link is on its way. It works for 30 minutes. " +
+		"Don't see it in a few minutes? Check your spam or junk folder, and add " + s.platformSender(r.Context()) + " to your contacts."
 	var id int64
 	var name string
 	err := s.db.QueryRow(r.Context(), `SELECT id, name FROM affiliates WHERE email = $1 AND status = 'active'`, email).Scan(&id, &name)
@@ -857,7 +882,7 @@ func (s *Server) sendAffiliateApproved(ctx context.Context, id int64, name, emai
 	body := `<p>Hi ` + html.EscapeString(name) + `,</p>
 <p>Welcome to the Fixora affiliate program! Your application is approved. Share these links; anyone who signs up within 60 days of clicking one is credited to you.</p>
 <ul style="padding-left:18px">` + li("Homepage", links["home"]) + li("Pricing", links["pricing"]) + li("Book a demo", links["demo"]) + li("Sign up", links["signup"]) + `</ul>
-<p>Track your clicks, referred shops and commissions in your dashboard: <a href="` + siteURL() + `/affiliates/dashboard">` + siteURL() + `/affiliates/dashboard</a> (sign in with this email address).</p>`
+<p>Track your clicks, referred shops and commissions in your dashboard: <a href="` + siteURL() + `/affiliates/dashboard">` + siteURL() + `/affiliates/dashboard</a> (sign in with this email address).</p>` + safeSenderHTML(s.platformSender(ctx))
 	idStr := strconv.FormatInt(id, 10)
 	if _, err := s.enqueueEmail(ctx, emailEnqueue{
 		Scope: "platform", To: email,

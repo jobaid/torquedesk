@@ -58,6 +58,7 @@ const OwnerBroadcast = lazy(() => import('./pages/owner/Broadcast'))
 const OwnerDataMigrations = lazy(() => import('./pages/owner/DataMigrations'))
 const OwnerSupport = lazy(() => import('./pages/owner/Support'))
 const OwnerDemoRequests = lazy(() => import('./pages/owner/DemoRequests'))
+const OwnerAffiliates = lazy(() => import('./pages/owner/Affiliates'))
 const OwnerUsers = lazy(() => import('./pages/owner/Users'))
 const Legal = lazy(() => import('./pages/Legal'))
 const Support = lazy(() => import('./pages/Support'))
@@ -179,6 +180,7 @@ export default function App() {
             <Route path="support" element={<OwnerSupport />} />
             <Route path="support/:id" element={<OwnerSupport />} />
             <Route path="demo-requests" element={<OwnerDemoRequests />} />
+            <Route path="affiliates" element={<OwnerAffiliates />} />
             <Route path="security" element={<OwnerSecurity />} />
             <Route path="security-settings" element={<OwnerSecurity />} />
             <Route path="settings" element={<OwnerSettings />} />
@@ -204,6 +206,7 @@ export default function App() {
             <Route path="support" element={<OwnerSupport />} />
             <Route path="support/:id" element={<OwnerSupport />} />
             <Route path="demo-requests" element={<OwnerDemoRequests />} />
+            <Route path="affiliates" element={<OwnerAffiliates />} />
             <Route path="security" element={<OwnerSecurity />} />
             <Route path="security-settings" element={<OwnerSecurity />} />
             <Route path="settings" element={<OwnerSettings />} />

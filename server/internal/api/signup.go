@@ -231,19 +231,23 @@ func (s *Server) publicSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// Affiliate who referred this shop (fixora_aff_id cookie), unless it's
+	// the affiliate signing up their own shop.
+	referredBy := s.affiliateForSignup(r.Context(), r, in.Owner.Email, in.Business.Email)
+
 	// Create pending rows in a single tx.
 	var companyID, subscriptionID string
 	err = s.tx(r.Context(), func(tx pgx.Tx) error {
 		if err := tx.QueryRow(r.Context(), `INSERT INTO companies
 			(company_code, slug, name, legal_name,
 			 address_street, address_city, address_state, address_zip, address_country,
-			 phone, email, industry, timezone, status, application_url)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Automotive','America/New_York','pending',$12)
+			 phone, email, industry, timezone, status, application_url, referred_by_tracking_id)
+			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,'Automotive','America/New_York','pending',$12,NULLIF($13,''))
 			RETURNING id::text`,
 			code, slug, in.Business.Name, in.Business.LegalName,
 			in.Business.Street, in.Business.City, in.Business.State, in.Business.Zip, defaultStr(in.Business.Country, "US"),
 			in.Business.Phone, in.Business.Email,
-			"/t/"+slug,
+			"/t/"+slug, referredBy,
 		).Scan(&companyID); err != nil {
 			return err
 		}

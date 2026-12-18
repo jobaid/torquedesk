@@ -127,11 +127,12 @@ func (s *Server) publicContact(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	affTID, _ := s.activeAffiliateFromCookie(r.Context(), r)
 	var id string
 	err := s.db.QueryRow(r.Context(), `
-		INSERT INTO demo_requests (name, email, shop, phone, topic, message, source_ip)
-		VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id::text`,
-		in.Name, in.Email, in.Shop, in.Phone, in.Topic, in.Message, clientIPForLimit(r)).Scan(&id)
+		INSERT INTO demo_requests (name, email, shop, phone, topic, message, source_ip, affiliate_tracking_id)
+		VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id::text`,
+		in.Name, in.Email, in.Shop, in.Phone, in.Topic, in.Message, clientIPForLimit(r), affTID).Scan(&id)
 	if err != nil {
 		log.Printf("demo_requests insert: %v", err)
 		writeErr(w, 500, "We couldn't save your message. Please email info@fixoraerp.com directly.")

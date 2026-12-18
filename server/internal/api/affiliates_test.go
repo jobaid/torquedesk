@@ -1,0 +1,59 @@
+package api
+
+import (
+	"net/http/httptest"
+	"strings"
+	"testing"
+)
+
+func TestAffiliateHelpers(t *testing.T) {
+	// Self-referral: same email, same company domain; public mailboxes don't count.
+	cases := []struct {
+		aff    string
+		emails []string
+		want   bool
+	}{
+		{"pat@shopco.com", []string{"PAT@shopco.com"}, true},
+		{"pat@shopco.com", []string{"owner@shopco.com"}, true},
+		{"pat@gmail.com", []string{"someone@gmail.com"}, false},
+		{"pat@gmail.com", []string{"pat@gmail.com"}, true},
+		{"pat@shopco.com", []string{"", "owner@other.com"}, false},
+	}
+	for _, c := range cases {
+		if got := isSelfReferral(c.aff, c.emails...); got != c.want {
+			t.Errorf("isSelfReferral(%q, %v) = %v, want %v", c.aff, c.emails, got, c.want)
+		}
+	}
+
+	id, err := newTrackingID()
+	if err != nil || !strings.HasPrefix(id, "fx_") || len(id) != 13 {
+		t.Fatalf("tracking id %q err %v", id, err)
+	}
+
+	r := httptest.NewRequest("GET", "https://www.fixoraerp.com/r/fx_1", nil)
+	if d := cookieDomain(r); d != ".fixoraerp.com" {
+		t.Errorf("cookie domain = %q", d)
+	}
+	r = httptest.NewRequest("GET", "http://localhost:8090/r/fx_1", nil)
+	if d := cookieDomain(r); d != "" {
+		t.Errorf("localhost cookie domain = %q", d)
+	}
+	r = httptest.NewRequest("GET", "https://evilfixoraerp.com/r/fx_1", nil)
+	if d := cookieDomain(r); d != "" {
+		t.Errorf("lookalike domain got cookie domain %q", d)
+	}
+
+	// Open-redirect guard: only allowlisted destinations.
+	for _, bad := range []string{"https://evil.com", "//evil.com", "/admin", ""} {
+		if _, ok := affDestinations[bad]; ok {
+			t.Errorf("dest %q should not be allowed", bad)
+		}
+	}
+
+	if centsToDollars(10000) != "100.00" || centsToDollars(5) != "0.05" {
+		t.Error("centsToDollars")
+	}
+	if stripeID(map[string]any{"id": "sub_1"}) != "sub_1" || stripeID("cus_1") != "cus_1" || stripeID(nil) != "" {
+		t.Error("stripeID")
+	}
+}

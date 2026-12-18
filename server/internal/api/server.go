@@ -39,6 +39,7 @@ func New(ctx context.Context, pool *pgxpool.Pool) (*Server, error) {
 	}
 	startLoginLimiterGC()
 	s.StartCustomerBroadcastSweeper()
+	s.startAffiliateMaturer()
 	return s, nil
 }
 
@@ -95,6 +96,7 @@ func (s *Server) Handler(staticDir string) http.Handler {
 	s.migrationRoutes(mux)
 	s.securityRoutes(mux)
 	s.ledgerRoutes(mux)
+	s.affiliateRoutes(mux)
 
 	if st, err := os.Stat(staticDir); err == nil && st.IsDir() {
 		fsrv := http.FileServer(http.Dir(staticDir))

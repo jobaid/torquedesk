@@ -601,6 +601,19 @@ func (s *Server) platformStripeWebhook(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		_, _ = s.db.Exec(r.Context(), `UPDATE webhook_events SET status='processed', processed_at=now() WHERE provider='stripe' AND event_id=$1`, env.ID)
+	case "invoice.paid", "charge.refunded":
+		var err error
+		if env.Type == "invoice.paid" {
+			err = s.affiliateInvoicePaid(r.Context(), body)
+		} else {
+			err = s.affiliateChargeRefunded(r.Context(), body)
+		}
+		if err != nil {
+			_, _ = s.db.Exec(r.Context(), `UPDATE webhook_events SET status='failed', error_message=$1, processed_at=now() WHERE provider='stripe' AND event_id=$2`, err.Error(), env.ID)
+			writeErr(w, 500, err.Error())
+			return
+		}
+		_, _ = s.db.Exec(r.Context(), `UPDATE webhook_events SET status='processed', processed_at=now() WHERE provider='stripe' AND event_id=$1`, env.ID)
 	default:
 		_, _ = s.db.Exec(r.Context(), `UPDATE webhook_events SET status='skipped', processed_at=now() WHERE provider='stripe' AND event_id=$1`, env.ID)
 	}

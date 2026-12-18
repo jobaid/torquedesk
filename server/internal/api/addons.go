@@ -529,17 +529,28 @@ func (s *Server) platformStripeWebhook(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	// Dedupe via webhook_events (reused across providers; scope separates).
+	// scope/status must match the table's CHECK constraints ('saas',
+	// 'received'). This used to write 'platform'/'pending', which always
+	// failed; the error was ignored and every event was answered "deduped".
 	var inserted bool
-	_ = s.db.QueryRow(r.Context(), `INSERT INTO webhook_events (scope, provider, event_id, event_type, raw, status)
-		VALUES ('platform', 'stripe', $1, $2, $3, 'pending')
+	err = s.db.QueryRow(r.Context(), `INSERT INTO webhook_events (scope, provider, event_id, event_type, raw, status)
+		VALUES ('saas', 'stripe', $1, $2, $3::jsonb, 'received')
 		ON CONFLICT (provider, event_id) DO NOTHING RETURNING true`, env.ID, env.Type, body).Scan(&inserted)
-	if !inserted {
+	if errors.Is(err, pgx.ErrNoRows) {
 		writeJSON(w, 200, map[string]any{"ok": true, "deduped": true})
+		return
+	}
+	if err != nil {
+		log.Printf("platform webhook: could not record %s: %v", env.ID, err)
+		writeErr(w, 500, "could not persist event") // Stripe retries
 		return
 	}
 	switch env.Type {
 	case "customer.subscription.created", "customer.subscription.updated", "customer.subscription.deleted":
-		if err := s.handlePlatformSubscriptionEvent(r.Context(), body); err != nil {
+		if err := s.handlePlatformSubscriptionEvent(r.Context(), body); errors.Is(err, errNotFixoraSubscription) {
+			_, _ = s.db.Exec(r.Context(), `UPDATE webhook_events SET status='skipped', error_message=$1, processed_at=now() WHERE provider='stripe' AND event_id=$2`, err.Error(), env.ID)
+			break
+		} else if err != nil {
 			_, _ = s.db.Exec(r.Context(), `UPDATE webhook_events SET status='failed', error_message=$1, processed_at=now() WHERE provider='stripe' AND event_id=$2`, err.Error(), env.ID)
 			writeErr(w, 500, err.Error())
 			return
@@ -639,6 +650,11 @@ type stripeSubscription struct {
 	TrialEnd           int64 `json:"trial_end"`
 }
 
+// errNotFixoraSubscription marks Stripe subscriptions Fixora didn't create
+// (no torquedesk_* metadata). They're skipped, not failed, so Stripe doesn't
+// keep retrying them.
+var errNotFixoraSubscription = errors.New("not a Fixora subscription")
+
 func (s *Server) handlePlatformSubscriptionEvent(ctx context.Context, raw []byte) error {
 	var env struct {
 		Data struct {
@@ -651,7 +667,7 @@ func (s *Server) handlePlatformSubscriptionEvent(ctx context.Context, raw []byte
 	sub := env.Data.Object
 	cid := sub.Metadata.CompanyID
 	if cid == "" {
-		return errors.New("missing company_id in subscription metadata")
+		return fmt.Errorf("%w: missing company_id in metadata", errNotFixoraSubscription)
 	}
 	// Signup-origin subscriptions (torquedesk_signup=true in metadata)
 	// update the main subscriptions table; add-on subscriptions
@@ -661,7 +677,7 @@ func (s *Server) handlePlatformSubscriptionEvent(ctx context.Context, raw []byte
 	}
 	key := sub.Metadata.FeatureKey
 	if key == "" {
-		return errors.New("missing feature_key in subscription metadata")
+		return fmt.Errorf("%w: missing feature_key in metadata", errNotFixoraSubscription)
 	}
 	// Translate Stripe status to our enum values.
 	status := sub.Status

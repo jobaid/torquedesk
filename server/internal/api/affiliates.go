@@ -682,7 +682,16 @@ func (s *Server) ownerListAffiliates(w http.ResponseWriter, r *http.Request) {
 		       (SELECT count(*) FROM companies c WHERE c.referred_by_tracking_id = a.tracking_id),
 		       (SELECT count(*) FROM affiliate_conversions v WHERE v.tracking_id = a.tracking_id AND v.status <> 'voided'),
 		       (SELECT coalesce(sum(commission_cents),0) FROM affiliate_conversions v WHERE v.tracking_id = a.tracking_id AND v.status IN ('pending','approved')),
-		       (SELECT coalesce(sum(commission_cents),0) FROM affiliate_conversions v WHERE v.tracking_id = a.tracking_id AND v.status = 'paid')
+		       (SELECT coalesce(sum(commission_cents),0) FROM affiliate_conversions v WHERE v.tracking_id = a.tracking_id AND v.status = 'paid'),
+		       (SELECT coalesce(json_agg(json_build_object(
+		                 'id', c.id, 'name', c.name, 'status', c.status, 'signedUpAt', c.created_at,
+		                 'commission', (SELECT v.status FROM affiliate_conversions v WHERE v.company_id = c.id))
+		               ORDER BY c.created_at DESC), '[]')
+		          FROM companies c WHERE c.referred_by_tracking_id = a.tracking_id),
+		       (SELECT coalesce(json_agg(json_build_object(
+		                 'name', d.name, 'email', d.email, 'shop', d.shop, 'topic', d.topic, 'createdAt', d.created_at)
+		               ORDER BY d.created_at DESC), '[]')
+		          FROM demo_requests d WHERE d.affiliate_tracking_id = a.tracking_id)
 		FROM affiliates a
 		ORDER BY (a.status = 'pending') DESC, a.created_at DESC
 		LIMIT 1000`)
@@ -698,8 +707,9 @@ func (s *Server) ownerListAffiliates(w http.ResponseWriter, r *http.Request) {
 		var commission, clicks, demos, signups, paying, owed, paid int
 		var created time.Time
 		var approved *time.Time
+		var shops, demoList []byte
 		if err := rows.Scan(&id, &name, &email, &company, &website, &promo, &tid, &commission, &pm, &pe, &st, &created, &approved,
-			&clicks, &demos, &signups, &paying, &owed, &paid); err != nil {
+			&clicks, &demos, &signups, &paying, &owed, &paid, &shops, &demoList); err != nil {
 			writeErr(w, 500, err.Error())
 			return
 		}
@@ -709,6 +719,7 @@ func (s *Server) ownerListAffiliates(w http.ResponseWriter, r *http.Request) {
 			"status": st, "createdAt": created, "approvedAt": approved,
 			"clicks": clicks, "demoRequests": demos, "signups": signups, "payingShops": paying,
 			"owed": centsToDollars(owed), "paid": centsToDollars(paid), "links": affiliateLinks(tid),
+			"shops": json.RawMessage(shops), "demos": json.RawMessage(demoList),
 		})
 	}
 	writeJSON(w, 200, out)

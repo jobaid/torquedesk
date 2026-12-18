@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from 'react'
 import { Check, X, Pause, Play, Copy } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { ownerApi } from '../../store/useOwner'
 import { Card, PageHeader, Btn, Input, Select, Th, Td } from './primitives'
 
@@ -22,6 +23,9 @@ function Pill({ status, conv }) {
     </span>
   )
 }
+
+const BASE = typeof window !== 'undefined' && window.location.pathname.startsWith('/owner') ? '/owner' : '/portal/admin'
+const SHOP_COMMISSION = { pending: 'Paid · commission on hold', approved: 'Paid · commission ready to pay', paid: 'Paid · commission paid', voided: 'Refunded · no commission' }
 
 const fmt = (d) => (d ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—')
 
@@ -102,8 +106,8 @@ function Partners({ setNotice }) {
                 </Td>
                 <Td><Pill status={r.status} /></Td>
                 <Td right>{r.clicks}</Td>
-                <Td right>{r.demoRequests}</Td>
-                <Td right>{r.signups}</Td>
+                <Td right><button onClick={() => setOpen(r.id)} style={linkBtn} title="Show demo requests">{r.demoRequests}</button></Td>
+                <Td right><button onClick={() => setOpen(r.id)} style={linkBtn} title="Show referred shops">{r.signups}</button></Td>
                 <Td right>{r.payingShops}</Td>
                 <Td right>
                   <div style={{ display: 'inline-flex', gap: 4, alignItems: 'center' }}>
@@ -146,6 +150,39 @@ function Partners({ setNotice }) {
                       {r.website && <div><b>Website:</b> {r.website}</div>}
                       <div><b>Payout:</b> {r.payoutMethod === 'paypal' ? `PayPal ${r.payoutEmail}` : r.payoutMethod === 'bank' ? 'Bank transfer (ask for details)' : 'Not given'}</div>
                       <div><b>Links:</b> {Object.values(r.links).join('  ·  ')}</div>
+                      <div style={{ marginTop: 8 }}>
+                        <b>Shops referred ({r.shops.length})</b>
+                        {r.shops.length === 0 ? <div style={{ color: '#64748b' }}>No signups from this partner yet.</div> : (
+                          <table style={{ marginTop: 4, borderCollapse: 'collapse' }}>
+                            <tbody>
+                              {r.shops.map((c) => (
+                                <tr key={c.id}>
+                                  <td style={cell}><Link to={`${BASE}/companies/${c.id}`} style={{ color: '#2554f5', fontWeight: 600 }}>{c.name}</Link></td>
+                                  <td style={cell}>Signed up {fmt(c.signedUpAt)}</td>
+                                  <td style={cell}>Account: {c.status}</td>
+                                  <td style={cell}>{c.commission ? SHOP_COMMISSION[c.commission] : 'Not paid yet'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
+                      <div style={{ marginTop: 8 }}>
+                        <b>Demo requests ({r.demos.length})</b>
+                        {r.demos.length === 0 ? <div style={{ color: '#64748b' }}>None yet.</div> : (
+                          <table style={{ marginTop: 4, borderCollapse: 'collapse' }}>
+                            <tbody>
+                              {r.demos.map((d, i) => (
+                                <tr key={i}>
+                                  <td style={cell}>{fmt(d.createdAt)}</td>
+                                  <td style={cell}><b>{d.name}</b> {d.email}</td>
+                                  <td style={cell}>{d.shop || '—'}</td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        )}
+                      </div>
                     </div>
                   </td>
                 </tr>
@@ -157,6 +194,9 @@ function Partners({ setNotice }) {
     </Card>
   )
 }
+
+const linkBtn = { background: 'none', border: 0, padding: 0, color: '#2554f5', fontWeight: 600, cursor: 'pointer', textDecoration: 'underline' }
+const cell = { padding: '3px 14px 3px 0', borderBottom: '1px solid #e2e8f0', whiteSpace: 'nowrap' }
 
 function Commissions({ setNotice }) {
   const [status, setStatus] = useState('approved')
